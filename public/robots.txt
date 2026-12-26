@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://coairighthand.vercel.app/sitemap.xml
