@@ -8,14 +8,146 @@ document.querySelectorAll('.contact').forEach(b=>b.onclick=()=>talk());$('.close
 
 document.querySelectorAll('.ask').forEach(a=>a.onclick=e=>{if(!e.ctrlKey&&!e.metaKey&&typeof $('dialog').showModal==='function'){e.preventDefault();talk(a.closest('article').querySelector('h3').textContent)}});
 const fixes=['Write down exactly where the latest estimate lives.','Document who may change the price or date.','Give the backup approved wording for exceptions.','Name the decision maker and set a review time.'];
-function score(){const boxes=[...document.querySelectorAll('input')],n=boxes.filter(x=>x.checked).length;$('output').textContent=n+' / 4';$('#result').textContent=n===4?'All four steps checked. Now repeat with a new case while the owner stays silent.':n===0?'Start with one step. We’ll show you where to improve the handoff.':'Next step — '+fixes[boxes.findIndex(x=>!x.checked)]}
+function score(){const boxes=[...document.querySelectorAll('input')],n=boxes.filter(x=>x.checked).length;$('output').textContent=n+' / 4';$('.meter').style.setProperty('--progress',n*25+'%');$('#result').textContent=n===4?'All four steps checked. Now repeat with a new case while the owner stays silent.':n===0?'Start with one step. We’ll show you where to improve the handoff.':'Next step — '+fixes[boxes.findIndex(x=>!x.checked)]}
 $('#checks').onchange=score;$('#reset').onclick=()=>{document.querySelectorAll('input').forEach(x=>x.checked=false);score()};score();
-const c=$('canvas'),g=c.getContext('2d'),pause=$('.pause');c.width=c.height=1080;g.scale(3,3);g.globalCompositeOperation='lighter';
-const routes=['M60 146 L99 146 L118 126 Q172 63 217 128 Q246 180 187 191','M97 97 L127 96 L146 78 Q233 47 250 143','M308 164 L269 164 L235 199 Q184 247 142 199','M73 184 L95 184 L126 215 Q178 266 261 212 L279 195 L310 195'];
-const tracks=routes.map(d=>{let p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);return p});
-let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,frame,time=0,last=0,visible=true;
-function draw(now){time+=Math.min(50,now-last);last=now;g.clearRect(0,0,360,360);
- tracks.forEach((p,j)=>{const f=(time/5800+j*.27)%1;if(f>.7)return;let {x,y}=p.getPointAtLength(p.getTotalLength()*f/.7);let light=g.createRadialGradient(x,y,0,x,y,10);light.addColorStop(0,'white');light.addColorStop(.16,j%2?'#ffaa50aa':'#31fffaaa');light.addColorStop(1,'transparent');g.fillStyle=light;g.globalAlpha=Math.sin(f/.7*Math.PI);g.fillRect(x-10,y-10,20,20)});
- frame=requestAnimationFrame(draw)}
-function run(){cancelAnimationFrame(frame);pause.textContent=playing?'Ⅱ':'▶';pause.setAttribute('aria-label',playing?'Pause animation':'Play animation');if(playing&&visible)frame=requestAnimationFrame(draw)}
-pause.onclick=()=>{playing=!playing;run()};new IntersectionObserver(e=>{visible=e[0].isIntersecting;run()}).observe(c);run()
+
+const menu = $('.menu'), links = $('#links');
+function navigation(open) {
+  menu.setAttribute('aria-expanded', String(open));
+  links.classList.toggle('open', open);
+}
+menu.onclick = () => navigation(!links.classList.contains('open'));
+document.addEventListener('click', e => {
+  if(!menu.contains(e.target)) navigation(false);
+  if(!e.target.closest('.pin, .explain')) explain(-1);
+});
+const pins = [...document.querySelectorAll('.pin')], panel = $('.explain');
+const notes = [
+  ['Capture the know-how', 'Walk us through a real job. We turn the steps, records and exceptions into a guide your team can use.'],
+  ['Set decision limits', 'Who can change a price or promise a start date? We write down the limits and who approves exceptions.'],
+  ['Test the handoff', 'Your backup handles a new case while you stay silent. We fix the steps that still need your input.']
+];
+let active = -1;
+function explain(index) {
+  active = index;
+  panel.hidden = index < 0;
+  pins.forEach((p,i) => p.setAttribute('aria-expanded', String(i===index)));
+  if(index >= 0) {
+    $('.explain strong').textContent = notes[index][0];
+    $('.explain p').textContent = notes[index][1];
+  }
+}
+pins.forEach((p,i) => p.onclick = () => explain(active===i ? -1 : i));
+$('.explain button').onclick = () => {pins[active]?.focus(); explain(-1)};
+document.addEventListener('keydown', e => {
+  if(e.key !== 'Escape' || $('dialog').open) return;
+  if(links.classList.contains('open')) {navigation(false);menu.focus()}
+  if(active>=0) $('.explain button').click();
+});
+
+// Draw in logical coordinates so the dial stays aligned with the artwork.
+const stage = $('.stage'), pause = $('.pause'), motion = matchMedia('(prefers-reduced-motion: reduce)');
+const dial = $('#orbit').getContext('2d'), field = $('#field').getContext('2d');
+let running = !motion.matches, visible = true, frame, last = 0, t = 0, w, h, dx=0, dy=0;
+const tau = 2*Math.PI, ice = '#54f7ef', amber = '#ff984c';
+const dust = Array.from({length:155},()=> [Math.random(), Math.random(), Math.random()]);
+function size(ctx,width,height,logical) {
+  const ratio = Math.min(devicePixelRatio,2);
+  ctx.canvas.width = width*ratio; ctx.canvas.height = height*ratio;
+  const scale = ctx.canvas.width/logical;
+  ctx.setTransform(scale,0,0,scale,0,0);
+}
+function resize() {
+  w=stage.clientWidth; h=stage.clientHeight;
+  size(field,w,h,w);
+  const side = $('.art').clientWidth;
+  size(dial,side,side,600);
+  paint();
+}
+function arc(r,start,length,line,color,alpha=1) {
+  dial.strokeStyle=color;dial.lineWidth=line;dial.globalAlpha=alpha;
+  dial.beginPath();dial.arc(0,0,r,start,start+length);dial.stroke();
+}
+function beacon(ctx,x,y,r,color) {
+  const haze=ctx.createRadialGradient(x,y,0,x,y,r);
+  haze.addColorStop(0,'white'); haze.addColorStop(.13,color);
+  haze.addColorStop(.32,color+'58'); haze.addColorStop(1,color+'00');
+  ctx.fillStyle=haze;ctx.fillRect(x-r,y-r,2*r,2*r);
+}
+function instrument() {
+  dial.clearRect(0,0,600,600);
+  dial.save();dial.translate(300,300);
+  arc(274,0,tau,1,ice,.18);
+  arc(245,0,tau,1,ice,.32);
+  arc(207,0,tau,1,ice,.22);
+  dial.setLineDash([2,6]);arc(284,t*.028,tau,1.5,ice,.33);dial.setLineDash([]);
+  for(let i=0;i<180;i++) {
+    const angle=i*tau/180+t*.024;
+    const len=i%15===0?13:i%5===0?7:3;
+    arc(260-len/2,angle,.004,len,ice,len===13?.95:.48);
+  }
+  for(let j=0;j<4;j++){
+    const start=j*tau/4-.24;
+    arc(274,start,.48,2,ice,.75);
+    arc(270,start,.13,3,ice,.48);
+    arc(234,start+t*.085,.7,2,ice,.65);
+    arc(230,start+t*.085,.15,4,ice,.42);
+    arc(219,start-t*.13,.37,1.5,amber,.84);
+    arc(219,start-t*.13+.39,.06,3,amber,.9);
+  }
+  dial.globalCompositeOperation='lighter';
+  for(let i=0;i<3;i++){
+    const angle = t*(i===1?-.13:.085)+[.46,1.7,3.6][i];
+    const r=i===1?219:234;
+    dial.globalAlpha=1;
+    beacon(dial,r*Math.cos(angle),r*Math.sin(angle),14,i===1?amber:ice);
+  }
+  for(const [x,y,phase] of [[-55,30,0],[0,60,1.5],[102,21,3],[-114,-77,4.5],[73,-91,6]]) {
+    dial.globalAlpha=.55+.42*Math.sin(phase+t*2);
+    beacon(dial,x,y,11,amber);
+  }
+  dial.restore();
+}
+function paint() {
+  field.clearRect(0,0,w,h);
+  for(const [x,y,z] of dust){
+    field.globalAlpha=(.45+.25*Math.cos(t*z*2+x*20))*(x<.47?.5:1);
+    field.fillStyle=z<.8?ice:amber;
+    field.fillRect(x*w+dx*z*13,(y*h+h-t*(2+z*6)%h+dy*z*10)%h,z*2+.6,z*2+.6);
+  }
+  // A topographic mesh flows behind the display.
+  const offset=w>850?.76:.84;
+  for(let i=0;i<29;i++){
+    field.beginPath();
+    for(let x=0;x<=w+8;x+=8){
+      const u=x/w, a=u*8+t*.29+i*.044;
+      const y=h*offset+i*3+Math.sin(a)*33+Math.sin(u*14-t*.21+i*.036)*18
+        -Math.pow(u,5)*h*.26 +dy*9;
+      field.lineTo(x,y);
+    }
+    field.strokeStyle=ice;field.globalAlpha=.047+.055*Math.cos(i*.22);field.lineWidth=.85;field.stroke();
+  }
+  instrument();
+}
+function tick(now){
+  if(now-last>=1000/30-1){t+=Math.min(60,now-last)/1000;last=now;paint()}
+  frame=requestAnimationFrame(tick);
+}
+function sync(){
+  cancelAnimationFrame(frame);
+  pause.classList.toggle('still',!running);
+  pause.textContent=running?'Pause motion':'Play motion';
+  pause.setAttribute('aria-label',pause.textContent);
+  if(running && visible && !document.hidden)frame=requestAnimationFrame(tick);
+}
+try { if(sessionStorage.getItem('rh-motion')) running=sessionStorage.getItem('rh-motion')==='on' } catch {}
+pause.onclick=()=>{running=!running;try {sessionStorage.setItem('rh-motion',running?'on':'off')} catch {} sync()};
+motion.onchange=e=>{running=!e.matches;try {sessionStorage.removeItem('rh-motion')} catch {} sync()};
+stage.addEventListener('pointermove',e=>{
+  if(!running || e.pointerType!=='mouse')return;
+  dx=e.clientX/w-.5;dy=(e.clientY-stage.getBoundingClientRect().top)/h-.5;
+});
+document.addEventListener('visibilitychange',sync);
+new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(stage);
+new ResizeObserver(resize).observe(stage);
+resize();sync();

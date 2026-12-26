@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "project": {
+    "name": "coairighthand",
+    "productType": null,
+    "stack": [
+      "HTML",
+      "CSS",
+      "Canvas 2D"
+    ]
+  },
+  "sources": {
+    "tokens": [],
+    "components": [],
+    "assets": [],
+    "instructions": []
+  },
+  "design": {
+    "colorMode": "dark",
+    "colors": {},
+    "typography": {},
+    "spacing": {},
+    "radius": {},
+    "shadows": {},
+    "motion": {},
+    "density": "unknown"
+  },
+  "components": {
+    "installed": [],
+    "preferredPrimitives": [],
+    "patterns": []
+  },
+  "constraints": {
+    "must": [],
+    "avoid": []
+  },
+  "decisions": [
+    "Use the original copper and teal brain inside a dark interactive orbital display. Keep controls readable and all ambient motion optional."
+  ],
+  "evidence": [],
+  "generatedAt": "2026-12-26T23:21:18.553Z"
+}
