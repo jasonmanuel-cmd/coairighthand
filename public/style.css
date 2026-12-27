@@ -126,3 +126,47 @@ article p{margin-bottom:18px}.ask{font-size:1rem}
 }
 @media(max-width:375px){.wrap{width:92%}h1{font-size:12.1vw}.outline b,.pin i{display:none}.actions{gap:12px}.btn,.demo{font-size:.8rem}.bar{letter-spacing:.04em}}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}*{transition:none!important}}
+
+/* Handoff demonstration */
+#walkthrough{background:radial-gradient(ellipse at 80% 50%,#0a2531,transparent 58%)}
+.tour{display:grid;grid-template-columns:40% 54%;gap:6%;align-items:center;padding:clamp(60px,6vw,100px) 0}
+.chapters{margin-top:30px;display:grid}
+.chapters button{display:flex;align-items:center;gap:16px;text-align:left;color:var(--muted);border-top:1px solid var(--line);padding:15px 4px}
+.chapters span,.desk-top,.outcome strong{font:600 .79rem/1.5 var(--mono);letter-spacing:.075em;text-transform:uppercase}
+.chapters span{color:var(--c)}
+.chapters button[aria-pressed=true],.chapters button:hover{color:var(--a)}
+.chapters button[aria-pressed=true]:after{content:"→";margin-left:auto;font-size:1.25rem;line-height:1}
+.desk{border:1px solid #34616a;border-radius:13px;box-shadow:0 26px 60px #0004;background:var(--panel);min-width:0}
+.desk-top{display:flex;align-items:center;justify-content:space-between;padding:15px 5%;color:var(--muted);gap:8px;border-bottom:1px solid var(--line)}
+#run-demo{color:var(--a);padding:7px 12px;border:1px solid #367676;border-radius:5px;font:700 .84rem Manrope,Arial,sans-serif;white-space:nowrap}
+#run-demo:hover{background:#134049}
+.workspace{background:radial-gradient(#76c6cf23 1px,transparent 1px) 0 0/16px 16px,var(--ink);display:grid;grid-template-rows:repeat(4,1fr);padding:24px 5%;gap:10px;overflow:hidden}
+.sheet{display:flex;align-items:center;gap:12px;min-height:88px;padding:10px 16px;position:relative;border:1px solid #365560;background:linear-gradient(110deg,#123039,#0b1c27);border-radius:6px;color:#daeaed;font-size:.94rem;line-height:1.36;box-shadow:0 6px 14px #0005}
+.sheet strong{display:block;color:var(--a);margin-bottom:3px}
+.sheet:before{content:"";flex:none;width:17px;height:21px;border:1px solid var(--a);border-radius:2px;background:repeating-linear-gradient(#56c7cd 0 1px,transparent 1px 4px) center/10px 11px no-repeat}
+.loose{position:absolute;left:48px;right:5px;opacity:0;visibility:hidden}
+[data-step="0"] .sheet{margin-inline:19%;transform:translate(var(--x),var(--y)) rotate(var(--r));border-color:#a37350;background:linear-gradient(125deg,#352a24,#1f1e20)}
+[data-step="0"] .loose{opacity:1;visibility:visible}
+[data-step="0"] .sorted{visibility:hidden;opacity:0}
+[data-step="0"] .sheet strong,.outcome strong{color:var(--c)}
+[data-step="0"] .sheet:before{border-color:var(--c);background:repeating-linear-gradient(var(--c) 0 1px,transparent 1px 4px) center/10px 11px no-repeat}
+[data-step="2"] .sheet{border-color:#308079}
+[data-step="2"] .sheet:before{content:"✓";display:grid;place-items:center;font:bold 14px Arial;background:var(--a);color:var(--ink);width:21px;border-radius:50%}
+[data-step="2"] .outcome strong{color:var(--a)}
+.outcome{padding:18px 5%;border-top:1px solid var(--line)}
+.outcome p{font-size:.96rem;color:var(--muted);min-height:3.3em;margin-top:3px}
+.moving .sheet{transition:transform .76s cubic-bezier(.2,.75,.26,1),margin .76s,border-color .5s;transition-delay:calc(var(--n)*.12s)}
+.moving .sorted,.moving .loose{transition:opacity .35s .3s}
+.moving [data-step="2"] .sheet:before{animation:checked .38s both;animation-delay:calc(var(--n)*.36s)}
+@keyframes checked{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}
+@media(max-width:950px){.tour{grid-template-columns:1fr;gap:24px}.chapters{margin-top:16px}.chapters button{padding:10px 2px}}
+@media(max-width:600px){
+  .desk-top{font-size:.65rem;letter-spacing:.03em;padding:12px 4%}
+  .workspace{padding:16px 4%;gap:8px}.sheet{font-size:.84rem;min-height:90px;padding:8px;gap:9px}
+  [data-step="0"] .sheet{margin-inline:13%;transform:translate(calc(var(--x)*.6),var(--y)) rotate(var(--r))}
+  .loose{left:35px;font-size:.8rem}
+  .outcome p{min-height:4.95em}.outcome{padding:12px 4%}
+  .chapters button{font-size:.93rem}
+}
+.bar .pause{padding:8px 10px;border:1px solid #34616a;border-radius:5px;color:var(--a)}
+@media(max-width:850px){.bar{bottom:10px}}

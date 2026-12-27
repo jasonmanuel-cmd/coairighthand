@@ -82,22 +82,23 @@ function instrument() {
   arc(207,0,tau,1,ice,.22);
   dial.setLineDash([2,6]);arc(284,t*.028,tau,1.5,ice,.33);dial.setLineDash([]);
   for(let i=0;i<180;i++) {
-    const angle=i*tau/180+t*.024;
+    const angle=i*tau/180+t*.15;
     const len=i%15===0?13:i%5===0?7:3;
     arc(260-len/2,angle,.004,len,ice,len===13?.95:.48);
   }
   for(let j=0;j<4;j++){
-    const start=j*tau/4-.24;
+    const start=j*tau/4-.24-t*.2;
     arc(274,start,.48,2,ice,.75);
     arc(270,start,.13,3,ice,.48);
-    arc(234,start+t*.085,.7,2,ice,.65);
-    arc(230,start+t*.085,.15,4,ice,.42);
-    arc(219,start-t*.13,.37,1.5,amber,.84);
-    arc(219,start-t*.13+.39,.06,3,amber,.9);
+    arc(234,start+t*.42,.7,2,ice,.65);
+    arc(230,start+t*.42,.15,4,ice,.42);
+    arc(219,start-t*.59,.37,1.5,amber,.84);
+    arc(219,start-t*.59+.39,.06,3,amber,.9);
   }
+  gyro();
   dial.globalCompositeOperation='lighter';
   for(let i=0;i<3;i++){
-    const angle = t*(i===1?-.13:.085)+[.46,1.7,3.6][i];
+    const angle = t*(i===1?-.59:.42)+[.46,1.7,3.6][i];
     const r=i===1?219:234;
     dial.globalAlpha=1;
     beacon(dial,r*Math.cos(angle),r*Math.sin(angle),14,i===1?amber:ice);
@@ -135,6 +136,7 @@ function tick(now){
 }
 function sync(){
   cancelAnimationFrame(frame);
+  scheduleDemo();
   pause.classList.toggle('still',!running);
   pause.textContent=running?'Pause motion':'Play motion';
   pause.setAttribute('aria-label',pause.textContent);
@@ -147,6 +149,70 @@ stage.addEventListener('pointermove',e=>{
   if(!running || e.pointerType!=='mouse')return;
   dx=e.clientX/w-.5;dy=(e.clientY-stage.getBoundingClientRect().top)/h-.5;
 });
+
+// Project a tilted orbit around the brain. Fade the far side behind the artwork.
+function gyro() {
+  const turn=t*.39, tilt=.53+.12*Math.cos(t*.51);
+  dial.save();
+  dial.rotate(turn);
+  dial.scale(1,tilt);
+  dial.setLineDash([4,7]);
+  arc(255,Math.PI,Math.PI,1.7,ice,.17);
+  dial.setLineDash([]);
+  arc(255,0,Math.PI,1.8,ice,.55);
+  const angle=(t*1.23+.35)%tau;
+  const front=angle<Math.PI;
+  for(let i=0;i<18;i++)arc(255,angle-i*.027,.028,4,ice,(front?.95:.2)*(1-i/18));
+  dial.scale(1,1/tilt);
+  dial.globalAlpha=front?1:.25;
+  beacon(dial,255*Math.cos(angle),255*tilt*Math.sin(angle),front?22:10,ice);
+  dial.restore();
+}
+
+const tour=$('.tour'), desk=$('.desk'), demoButton=$('#run-demo');
+const steps=[...document.querySelectorAll('.chapters button')];
+const captions=[
+  ['Waiting on the owner','The office sees an opening. Nobody knows who can approve the change.'],
+  ['One written rule','The owner confirms the limit. A different crew or price still needs approval.'],
+  ['Tuesday confirmed','In the practice run, the office moves the job to Tuesday at 9 am without calling the owner.']
+];
+const completed=['Signed estimate verified at $2,400.','Tuesday at 9 am is open.','Same crew and price. Office can approve.','Customer confirmed. Calendar updated.'];
+const instructions=[...document.querySelectorAll('.sheet .sorted')];
+const original=instructions.map(el=>el.lastChild.textContent);
+let chapter=0, timer, inView=false, auto=true, finished=false;
+function selectChapter(index) {
+  chapter=index;
+  desk.dataset.step=String(index);
+  steps.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+  instructions.forEach((el,i)=>el.lastChild.textContent=index===2?completed[i]:original[i]);
+  $('.outcome strong').textContent=captions[index][0];
+  $('.outcome p').textContent=captions[index][1];
+}
+function scheduleDemo() {
+  clearTimeout(timer);
+  tour.classList.toggle('moving',running);
+  const play=running && auto && !finished;
+  demoButton.textContent=finished?'Replay demo':play?'Pause demo':'Play demo';
+  if(!play || !inView || document.hidden)return;
+  timer=setTimeout(()=>{
+    if(chapter===2)finished=true;
+    else selectChapter(chapter+1);
+    scheduleDemo();
+  },chapter===0?3700:5300);
+}
+steps.forEach((button,i)=>button.onclick=()=>{
+  auto=false;finished=i===2;selectChapter(i);scheduleDemo();
+});
+demoButton.onclick=()=>{
+  if(!running){running=true;sync();auto=true}
+  else auto=!auto || finished;
+  if(finished){finished=false;selectChapter(0)}
+  scheduleDemo();
+};
+new IntersectionObserver(([entry])=>{
+  inView=entry.intersectionRatio>=.32; scheduleDemo();
+},{threshold:[0,.32]}).observe(desk);
+
 document.addEventListener('visibilitychange',sync);
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(stage);
 new ResizeObserver(resize).observe(stage);
