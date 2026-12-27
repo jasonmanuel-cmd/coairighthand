@@ -13,6 +13,7 @@
     window.dataLayer = window.dataLayer || [];
     gtag('js', new Date());
     gtag('config', id, {
+      cookie_domain: 'none',
       allow_google_signals: false,
       allow_ad_personalization_signals: false,
       page_location: location.origin + location.pathname,
@@ -36,13 +37,16 @@
       window['ga-disable-' + id] = true;
       for (const item of document.cookie.split(';')) {
         const name = item.split('=')[0].trim();
-        if (/^_ga($|_)/.test(name)) document.cookie = name + '=; Max-Age=0; Path=/; Secure';
+        if (!/^_ga($|_)/.test(name)) continue;
+        const expired = name + '=; Max-Age=0; Path=/; Secure';
+        document.cookie = expired;
+        document.cookie = expired + '; Domain=' + location.hostname;
       }
       if (active) location.reload();
       else window['ga-disable-' + id] = false;
     }
   }
-  if (restricted) return;
+  if (restricted) { choose(false); return; }
   preferences.hidden = false;
   preferences.onclick = () => {
     panel.hidden = false;
