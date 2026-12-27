@@ -18,6 +18,39 @@
   ],
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "coairighthand.online"
+        }
+      ],
+      "destination": "https://sparekeyhq.vercel.app/",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "coairighthand.vercel.app"
+        }
+      ],
+      "destination": "https://sparekeyhq.vercel.app/",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.coairighthand.online"
+        }
+      ],
+      "destination": "https://sparekeyhq.vercel.app/",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [
         {
