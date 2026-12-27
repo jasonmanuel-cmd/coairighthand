@@ -170,3 +170,8 @@ article p{margin-bottom:18px}.ask{font-size:1rem}
 }
 .bar .pause{padding:8px 10px;border:1px solid #34616a;border-radius:5px;color:var(--a)}
 @media(max-width:850px){.bar{bottom:10px}}
+
+#brain{inset:17%;width:66%;height:66%;opacity:0;filter:drop-shadow(0 5px 16px #00f4ed38)}
+#brain.ready{opacity:1}
+.art:has(#brain.ready) img{opacity:0}
+.art:has(#brain.ready):before{content:"";position:absolute;inset:74% 28% 16%;background:radial-gradient(ellipse,#ffa66855,transparent 38%),radial-gradient(ellipse,#10ecdc45,transparent 66%)}

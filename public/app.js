@@ -103,7 +103,7 @@ function instrument() {
     dial.globalAlpha=1;
     beacon(dial,r*Math.cos(angle),r*Math.sin(angle),14,i===1?amber:ice);
   }
-  for(const [x,y,phase] of [[-55,30,0],[0,60,1.5],[102,21,3],[-114,-77,4.5],[73,-91,6]]) {
+  if(!renderBrain)for(const [x,y,phase] of [[-55,30,0],[0,60,1.5],[102,21,3],[-114,-77,4.5],[73,-91,6]]) {
     dial.globalAlpha=.55+.42*Math.sin(phase+t*2);
     beacon(dial,x,y,11,amber);
   }
@@ -129,22 +129,56 @@ function paint() {
     field.strokeStyle=ice;field.globalAlpha=.047+.055*Math.cos(i*.22);field.lineWidth=.85;field.stroke();
   }
   instrument();
+  if(renderBrain)renderBrain(brainTime);
 }
+
+// Retain the original artwork until the first successful draw and on GPU loss.
+const brainCanvas=$('#brain'), artwork=$('.art img');
+let renderBrain, brainTime=0, introTurn=false;
+function loadBrain(){
+  try{
+    renderBrain=makeBrain(brainCanvas,artwork);
+    if(!renderBrain)return;
+    renderBrain(brainTime);
+    brainCanvas.classList.add('ready');
+    if(!running && !manuallyPaused && !brainTime)introTurn=true;
+    sync();
+  }catch(error){console.warn('Static brain enabled',error)}
+}
+brainCanvas.addEventListener('webglcontextlost',e=>{
+  e.preventDefault();
+  renderBrain=null;
+  brainCanvas.classList.remove('ready');
+});
+brainCanvas.addEventListener('webglcontextrestored',loadBrain);
+
 function tick(now){
-  if(now-last>=1000/30-1){t+=Math.min(60,now-last)/1000;last=now;paint()}
+  if(now-last>=1000/30-1){
+    const dt=Math.min(60,now-last)/1000;
+    last=now;
+    if(running){
+      t+=dt;
+      brainTime+=dt*.34;
+      paint();
+    }else if(introTurn){
+      brainTime=Math.min(.72,brainTime+dt*.16);
+      if(renderBrain)renderBrain(brainTime);
+      if(brainTime>=.72){introTurn=false;return}
+    }
+  }
   frame=requestAnimationFrame(tick);
 }
 function sync(){
   cancelAnimationFrame(frame);
-  scheduleDemo();
   pause.classList.toggle('still',!running);
   pause.textContent=running?'Pause motion':'Play motion';
   pause.setAttribute('aria-label',pause.textContent);
-  if(running && visible && !document.hidden)frame=requestAnimationFrame(tick);
+  if((running || introTurn) && visible && !document.hidden)frame=requestAnimationFrame(tick);
 }
-try { if(sessionStorage.getItem('rh-motion')) running=sessionStorage.getItem('rh-motion')==='on' } catch {}
-pause.onclick=()=>{running=!running;try {sessionStorage.setItem('rh-motion',running?'on':'off')} catch {} sync()};
-motion.onchange=e=>{running=!e.matches;try {sessionStorage.removeItem('rh-motion')} catch {} sync()};
+let manuallyPaused=false;
+try { manuallyPaused=sessionStorage.getItem('rh-motion')==='off'; if(sessionStorage.getItem('rh-motion')) running=sessionStorage.getItem('rh-motion')==='on' } catch {}
+pause.onclick=()=>{introTurn=false;running=!running;manuallyPaused=!running;try {sessionStorage.setItem('rh-motion',running?'on':'off')} catch {} sync()};
+motion.onchange=e=>{introTurn=false;running=!e.matches;manuallyPaused=false;scheduleDemo();try {sessionStorage.removeItem('rh-motion')} catch {} sync()};
 stage.addEventListener('pointermove',e=>{
   if(!running || e.pointerType!=='mouse')return;
   dx=e.clientX/w-.5;dy=(e.clientY-stage.getBoundingClientRect().top)/h-.5;
@@ -190,8 +224,8 @@ function selectChapter(index) {
 }
 function scheduleDemo() {
   clearTimeout(timer);
-  tour.classList.toggle('moving',running);
-  const play=running && auto && !finished;
+  tour.classList.toggle('moving',!motion.matches);
+  const play=auto && !finished;
   demoButton.textContent=finished?'Replay demo':play?'Pause demo':'Play demo';
   if(!play || !inView || document.hidden)return;
   timer=setTimeout(()=>{
@@ -204,8 +238,7 @@ steps.forEach((button,i)=>button.onclick=()=>{
   auto=false;finished=i===2;selectChapter(i);scheduleDemo();
 });
 demoButton.onclick=()=>{
-  if(!running){running=true;sync();auto=true}
-  else auto=!auto || finished;
+  auto=!auto || finished;
   if(finished){finished=false;selectChapter(0)}
   scheduleDemo();
 };
@@ -213,7 +246,9 @@ new IntersectionObserver(([entry])=>{
   inView=entry.intersectionRatio>=.32; scheduleDemo();
 },{threshold:[0,.32]}).observe(desk);
 
-document.addEventListener('visibilitychange',sync);
+document.addEventListener('visibilitychange',()=>{sync();scheduleDemo()});
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(stage);
 new ResizeObserver(resize).observe(stage);
-resize();sync();
+resize();sync();scheduleDemo();
+if(artwork.complete && artwork.naturalWidth)loadBrain();
+else artwork.addEventListener('load',loadBrain,{once:true});
