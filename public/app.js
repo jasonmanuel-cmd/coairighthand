@@ -48,7 +48,7 @@ document.addEventListener('keydown', e => {
 // Draw in logical coordinates so the dial stays aligned with the artwork.
 const stage = $('.stage'), pause = $('.pause'), motion = matchMedia('(prefers-reduced-motion: reduce)');
 const dial = $('#orbit').getContext('2d'), field = $('#field').getContext('2d');
-let running = !motion.matches, visible = true, frame, last = 0, t = 0, w, h, dx=0, dy=0;
+let running = true, visible = true, frame, last = 0, t = 0, w, h, dx=0, dy=0;
 const tau = 2*Math.PI, ice = '#54f7ef', amber = '#ff984c';
 const dust = Array.from({length:155},()=> [Math.random(), Math.random(), Math.random()]);
 function size(ctx,width,height,logical) {
@@ -134,14 +134,13 @@ function paint() {
 
 // Retain the original artwork until the first successful draw and on GPU loss.
 const brainCanvas=$('#brain'), artwork=$('.art img');
-let renderBrain, brainTime=0, introTurn=false;
+let renderBrain, brainTime=0;
 function loadBrain(){
   try{
     renderBrain=makeBrain(brainCanvas,artwork);
     if(!renderBrain)return;
     renderBrain(brainTime);
     brainCanvas.classList.add('ready');
-    if(!running && !manuallyPaused && !brainTime)introTurn=true;
     sync();
   }catch(error){console.warn('Static brain enabled',error)}
 }
@@ -156,14 +155,14 @@ function tick(now){
   if(now-last>=1000/30-1){
     const dt=Math.min(60,now-last)/1000;
     last=now;
-    if(running){
+    // Keep the model turning gently without the background effects in reduced motion.
+    if(motion.matches){
+      brainTime+=dt*.16;
+      if(renderBrain)renderBrain(brainTime);
+    }else{
       t+=dt;
       brainTime+=dt*.34;
       paint();
-    }else if(introTurn){
-      brainTime=Math.min(.72,brainTime+dt*.16);
-      if(renderBrain)renderBrain(brainTime);
-      if(brainTime>=.72){introTurn=false;return}
     }
   }
   frame=requestAnimationFrame(tick);
@@ -173,14 +172,12 @@ function sync(){
   pause.classList.toggle('still',!running);
   pause.textContent=running?'Pause motion':'Play motion';
   pause.setAttribute('aria-label',pause.textContent);
-  if((running || introTurn) && visible && !document.hidden)frame=requestAnimationFrame(tick);
+  if(running && visible && !document.hidden)frame=requestAnimationFrame(tick);
 }
-let manuallyPaused=false;
-try { manuallyPaused=sessionStorage.getItem('rh-motion')==='off'; if(sessionStorage.getItem('rh-motion')) running=sessionStorage.getItem('rh-motion')==='on' } catch {}
-pause.onclick=()=>{introTurn=false;running=!running;manuallyPaused=!running;try {sessionStorage.setItem('rh-motion',running?'on':'off')} catch {} sync()};
-motion.onchange=e=>{introTurn=false;running=!e.matches;manuallyPaused=false;scheduleDemo();try {sessionStorage.removeItem('rh-motion')} catch {} sync()};
+pause.onclick=()=>{running=!running;sync()};
+motion.onchange=()=>{scheduleDemo();sync()};
 stage.addEventListener('pointermove',e=>{
-  if(!running || e.pointerType!=='mouse')return;
+  if(!running || motion.matches || e.pointerType!=='mouse')return;
   dx=e.clientX/w-.5;dy=(e.clientY-stage.getBoundingClientRect().top)/h-.5;
 });
 
