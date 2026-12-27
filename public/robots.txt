@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://coairighthand.online/sitemap.xml
+Sitemap: https://sparekeyhq.vercel.app/sitemap.xml

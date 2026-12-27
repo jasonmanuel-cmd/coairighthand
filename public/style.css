@@ -176,9 +176,9 @@ article p{margin-bottom:18px}.ask{font-size:1rem}
 
 
 
-@font-face{font-family:Slab;src:url(slab.woff2);font-weight:700}
-@font-face{font-family:Condensed;src:url(body.woff2)}
-@font-face{font-family:Condensed;src:url(bold.woff2);font-weight:700 900}
+@font-face{font-display:swap;font-family:Slab;src:url(slab.woff2);font-weight:700}
+@font-face{font-display:swap;font-family:Condensed;src:url(body.woff2)}
+@font-face{font-display:swap;font-family:Condensed;src:url(bold.woff2);font-weight:700 900}
 :root{--ink:#161F28;--a:#E5C88F;--c:#B89352;--text:#F4F1EA;--panel:#2A2E33;--muted:#ddd7cd;--line:#56534b;--mono:Condensed,Arial,sans-serif}
 body{font-size:18px;line-height:1.48}
 header,.stage,footer{background:var(--ink)}
@@ -214,3 +214,11 @@ article,.score{background:#222b33}
 @media(max-width:850px){.stage{background:#161f28}.hero{min-height:0;padding-bottom:0}.intro{width:100%}.intro p{max-width:100%}h1{font-size:clamp(34px,10.4vw,66px)}.art{position:relative;top:auto;right:auto;width:100vw;height:clamp(320px,83vw,440px);background:#b89352;margin:86px 0 0}.bar{top:auto;bottom:calc(clamp(320px,83vw,440px) + 26px);width:100%}.method .wrap{grid-template-columns:1fr;gap:12px}.method{padding:26px 0}.art img{inset:8% auto auto}.pin{font-size:14px}.brand img{width:151px}.bar .pause{padding:5px}.pin i{display:inline}}
 @media(max-width:480px){.intro p{font-size:19px}.actions{margin-top:22px;gap:14px;flex-wrap:wrap}.actions .btn,.actions .demo{font-size:15px}.pin{font-size:12px}.outline{font-size:14px;padding:9px}.method h3{font-size:23px}}
 @media(max-width:375px){.pin i{display:none}.brand img{width:128px}.actions{gap:9px}.actions .btn,.actions .demo{font-size:14px}}
+
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#preferences{margin-top:14px;text-decoration:underline}
+#analytics-choice{position:fixed;z-index:20;bottom:12px;left:12px;width:min(510px,calc(100% - 24px));padding:16px 20px;color:var(--ink);background:var(--text);border:2px solid var(--c);font:17px/1.35 Condensed,Arial,sans-serif;box-shadow:0 6px 22px #0003;max-height:45vh;overflow:auto}
+#analytics-choice a{text-decoration:underline;color:inherit}
+#analytics-choice div{display:flex;gap:14px;margin-top:10px}
+#analytics-choice button{flex:1;border:1px solid var(--ink);padding:9px}
+#analytics-choice button:hover{color:var(--text);background:var(--ink)}
